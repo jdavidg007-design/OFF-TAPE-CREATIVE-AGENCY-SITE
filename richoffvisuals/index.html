@@ -86,6 +86,16 @@ ul{margin:0;padding:0;list-style:none}
 .price dt{color:var(--mute)}
 .price dd{margin:0;font-weight:600;white-space:nowrap}
 
+.steps{max-width:640px;margin:28px auto 0;text-align:left;position:relative}
+.steps::before{content:"";position:absolute;left:21px;top:22px;bottom:22px;width:1px;background:linear-gradient(var(--volt),var(--line))}
+.step{position:relative;display:grid;grid-template-columns:44px minmax(0,1fr);gap:16px;padding-bottom:14px}
+.step:last-child{padding-bottom:0}
+.step .dot{position:relative;z-index:1;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--volt-soft);border:1px solid #1d2a4a;font:700 13px/1 var(--font-mono);color:var(--volt-hi)}
+.step:first-child .dot{background:var(--volt);border-color:var(--volt);color:#fff;box-shadow:0 0 18px rgba(47,123,255,.55)}
+.step .body{background:var(--char);border:1px solid var(--line);border-radius:18px;padding:18px 20px}
+.step .label{color:var(--volt-hi)}
+.step h3{font-family:var(--font-display);text-transform:uppercase;font-weight:700;font-size:22px;line-height:1.05;margin-top:6px}
+.step p{color:var(--mute);font-size:16px;line-height:1.5;margin-top:8px}
 /* Closing */
 .final{text-align:center;padding:56px 0 64px}
 .final .h2{font-size:clamp(38px,10vw,60px);margin-top:0}
@@ -197,6 +207,20 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;
         </dl>
         <div class="cta"><a class="btn " href="https://link.offtapepassiontoprofit.com/payment-link/69a71d8ad528336558c921b4" target="_blank" rel="noopener">Join now — $2,997 <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true"><path d="M3 9h11m-4-4.5L14.5 9 10 13.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div>
       </div>
+    </div>
+  </section>
+
+  <section class="plain">
+    <div class="wrap center">
+      <span class="label rise">Next steps</span>
+      <h2 class="display h2 rise">What happens after <em>enrollment?</em></h2>
+      <ol class="steps" style="list-style:none;padding:0">
+        <li class="step rise"><span class="dot">01</span><div class="body"><span class="label">Step 01</span><h3>Immediate Access</h3><p>Once your payment is confirmed, you'll receive immediate access to the full Passion to Profit course, exclusive templates, resources, and private creative community.</p></div></li>
+        <li class="step rise"><span class="dot">02</span><div class="body"><span class="label">Step 02</span><h3>Onboarding Call</h3><p>We'll schedule an initial 1-on-1 onboarding call to understand your current situation, experience, goals, and challenges. This call is separate from your 12 mentorship sessions.</p></div></li>
+        <li class="step rise"><span class="dot">03</span><div class="body"><span class="label">Step 03</span><h3>Personalized Roadmap to Success</h3><p>Based on our onboarding call, I'll develop a custom-tailored creative business roadmap designed around your individual needs, goals, and vision for success.</p></div></li>
+        <li class="step rise"><span class="dot">04</span><div class="body"><span class="label">Step 04</span><h3>Begin Your Mentorship</h3><p>We'll officially begin your 12 private 1-on-1 mentorship sessions, focusing on executing your roadmap, overcoming challenges, and achieving your goals.</p></div></li>
+        <li class="step rise"><span class="dot">05</span><div class="body"><span class="label">Step 05</span><h3>Ongoing Support &amp; Growth</h3><p>Throughout your mentorship, you'll receive direct guidance, personalized feedback, accountability, and strategic adjustments as you progress.</p></div></li>
+      </ol>
     </div>
   </section>
 
