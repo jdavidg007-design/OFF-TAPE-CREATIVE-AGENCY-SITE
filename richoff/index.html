@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>RICHOFFVISUALS × ÉLAN EN SOIE · Proposal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Instrument+Sans:wght@400;500;600;700&display=swap">
+<style>
+:root{
+  --ink:#050608;--ink-2:#0e1018;--card:#13151f;--line:rgba(143,184,255,.16);
+  --paper:#f7f6fb;--blue:#2350ff;--sky:#8fb8ff;--mute:#9aa2ba;--soft:#c9cde0;
+  --display:"Anton","Impact","Arial Narrow Bold",sans-serif;
+  --body:"Instrument Sans","Helvetica Neue",Arial,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-print-color-adjust:exact;print-color-adjust:exact;scroll-behavior:smooth}
+body{margin:0;background:var(--ink);color:var(--paper);font-family:var(--body);font-size:17px;line-height:1.55;overflow-x:clip}
+p{margin:0}
+h1,h2,h3{margin:0;font-family:var(--display);font-weight:400;text-transform:uppercase;line-height:.95;letter-spacing:.01em}
+a{color:inherit}
+.wrap{max-width:1040px;margin:0 auto;padding-inline:clamp(20px,4vw,40px)}
+
+
+/* header */
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-block:28px;border-bottom:1px solid var(--line)}
+.logo{font-family:var(--display);font-size:34px;line-height:1;letter-spacing:.02em}
+.logo .xx{color:var(--sky);margin:0 .12em}
+.meta{font-size:14px;color:var(--mute);text-align:right;line-height:1.35}
+.meta b{color:#fff;font-weight:600}
+.hero{padding-block:clamp(48px,7vw,88px) clamp(40px,6vw,64px)}
+.for{font-size:13px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--sky)}
+.hero h1{font-size:clamp(48px,8vw,96px);margin-top:14px}
+.hero .dek{max-width:640px;margin-top:20px;font-size:19px;color:var(--soft)}
+
+/* overview */
+.overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:40px}
+.overview a{display:block;text-decoration:none;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px 22px;transition:border-color .2s}
+.overview a:hover{border-color:var(--sky)}
+.overview a.rec{border-color:var(--blue)}
+.overview .n{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--sky)}
+.overview .t{font-family:var(--display);font-size:26px;text-transform:uppercase;line-height:1;margin-top:10px}
+.overview .p{font-size:14.5px;color:var(--mute);margin-top:8px}
+.tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#fff;background:var(--blue);border-radius:999px;padding:2px 9px;margin-left:6px;vertical-align:1px}
+
+/* sections */
+section{padding-block:clamp(56px,7vw,88px);border-top:1px solid var(--line)}
+.label{font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--sky)}
+h2.big{font-size:clamp(42px,5.6vw,64px);margin-top:10px}
+.sub{max-width:600px;margin-top:14px;font-size:18px;color:var(--soft)}
+
+/* packages */
+.opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:36px;align-items:stretch}
+.opt{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:26px 24px;display:flex;flex-direction:column;position:relative}
+.opt.rec{border:2px solid var(--blue);background:linear-gradient(180deg,rgba(35,80,255,.14),var(--card) 40%)}
+.opt .badge{position:absolute;top:-13px;left:24px;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;background:var(--blue);color:#fff;border-radius:999px;padding:4px 12px}
+.opt .lbl{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--sky)}
+.opt h3{font-size:44px;margin-top:8px}
+.opt .amt{display:flex;align-items:baseline;gap:6px;margin-top:14px}
+.opt .amt b{font-family:var(--display);font-weight:400;font-size:clamp(46px,5vw,58px);line-height:.9}
+.opt .amt span{font-size:14px;font-weight:600;color:var(--mute)}
+.opt .checks{margin-top:22px;flex:1;align-content:start}
+.opt .tot{margin-top:22px;padding-top:16px;border-top:1px solid var(--line)}
+.opt .tot span{display:block;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+.opt .tot b{display:block;margin-top:6px;font-family:var(--display);font-weight:400;font-size:22px;line-height:1.15;text-transform:uppercase}
+.opt .checks li.ads{color:var(--sky)}
+@media (max-width:860px){.opts,.overview{grid-template-columns:1fr}.opts{gap:26px}}
+
+/* cards */
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:36px}
+.cols + .cols{margin-top:14px}
+@media (max-width:820px){.cols{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:24px}
+.card h3{font-family:var(--body);font-size:13px;font-weight:700;letter-spacing:.14em;color:var(--mute)}
+.card > p{margin-top:14px;color:var(--soft)}
+.checks,.notes{list-style:none;padding:0;margin:16px 0 0;display:grid;gap:11px}
+.checks li,.notes li{display:grid;grid-template-columns:24px minmax(0,1fr);gap:10px;align-items:start}
+.checks li::before{content:"";width:18px;height:18px;margin-top:3px;border-radius:50%;background:var(--blue) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5.5 10.5l3 3 6-7' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/100% no-repeat}
+.notes li{color:var(--soft)}
+.notes li::before{content:"";width:6px;height:6px;margin:10px 0 0 6px;border-radius:50%;background:var(--mute)}
+.notes li.x::before{content:"–";width:auto;height:auto;margin:0 0 0 5px;background:none;color:var(--mute);font-weight:700}
+
+/* included grid */
+.inc{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:36px;padding:0;list-style:none}
+.inc li{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;display:grid;grid-template-columns:24px minmax(0,1fr);gap:10px;align-items:start;font-weight:500}
+.inc li::before{content:"";width:18px;height:18px;margin-top:3px;border-radius:50%;background:var(--blue) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5.5 10.5l3 3 6-7' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/100% no-repeat}
+
+/* payment */
+.pay{display:flex;gap:12px;flex-wrap:wrap;margin-top:16px}
+.pay div{flex:1 1 200px;border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.pay div.main{background:var(--blue);border-color:var(--blue)}
+.pay b{display:block;font-family:var(--display);font-weight:400;font-size:28px;line-height:1.05;text-transform:uppercase}
+.pay span{display:block;margin-top:6px;font-size:14px;color:var(--soft)}
+.pay .main span{color:#fff}
+
+/* summary */
+.sum{margin-top:32px;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:var(--card)}
+.sum table{width:100%;border-collapse:collapse;font-size:16px}
+.sum th,.sum td{text-align:left;padding:15px 22px;border-bottom:1px solid var(--line);vertical-align:top}
+.sum th{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+.sum th:last-child,.sum td:last-child{text-align:right;white-space:nowrap}
+.sum td small{display:block;color:var(--mute);font-size:13.5px;margin-top:3px}
+.sum .amt{font-family:var(--display);font-size:26px;line-height:1.1}
+.sum tr.rec td:first-child b::after{content:"Recommended";font-family:var(--body);font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;background:var(--blue);color:#fff;border-radius:999px;padding:2px 8px;margin-left:8px;vertical-align:2px}
+.sum tr:last-child td{border-bottom:0}
+
+/* steps */
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:32px 0 0;padding:0;list-style:none;counter-reset:s}
+.steps li{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:24px}
+.steps li::before{counter-increment:s;content:"0" counter(s);font-family:var(--display);font-size:40px;line-height:1;color:var(--blue);display:block}
+.steps h3{font-size:24px;margin-top:12px}
+.steps p{margin-top:8px;color:var(--soft);font-size:16px}
+@media (max-width:820px){.steps{grid-template-columns:1fr}}
+
+footer{border-top:1px solid var(--line);padding-block:28px 44px}
+footer .wrap{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap}
+footer .logo{font-size:28px}
+footer .tl{font-size:13px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);margin-top:8px}
+footer .who{font-size:15px;color:var(--mute);text-align:right}
+footer .who b{color:#fff}
+
+@media print{
+  @page{size:letter;margin:12mm 0}
+  section,.opt,.card,.sum,.steps li{break-inside:avoid}
+}
+@media (max-width:640px){
+  .top{flex-direction:column;align-items:flex-start;gap:10px}
+  .top .meta{text-align:left}
+  .top .logo{font-size:24px;line-height:1.2}
+  .sum th,.sum td{padding-inline:14px}
+  .sum th:nth-child(2),.sum td:nth-child(2){display:none}
+  .sum td:last-child{white-space:normal;width:40%}
+  .sum .amt{font-size:22px}
+  .card,.opt,.steps li{padding:20px}
+  .opt .badge{left:20px}
+  footer .who{text-align:left}
+  .overview a{padding:16px 18px}
+}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <div class="top">
+    <div class="logo">RICHOFFVISUALS <span class="xx">×</span> <span style="white-space:nowrap">ÉLAN EN SOIE</span></div>
+    <div class="meta"><b>Monthly Content &amp; Advertising Proposal</b><br>December 1, 2026</div>
+  </div>
+
+  <div class="hero">
+    <div class="for">Prepared for Élan en Soie</div>
+    <h1>Your Proposal</h1>
+    <p class="dek">A creative partnership designed to elevate ÉLAN EN SOIE’s brand identity, strengthen its digital presence, and drive growth through premium visual content and strategic advertising.</p>
+
+    <nav class="overview" aria-label="Packages">
+      <a href="#packages"><div class="n">Option 1</div><div class="t">Essential</div><div class="p">$3,500 / month · 9 videos + 25–30 photos</div></a>
+      <a href="#packages" class="rec"><div class="n">Option 2 <span class="tag">Recommended</span></div><div class="t">Growth</div><div class="p">$5,500 / month · 17 videos + 40–50 photos + ads</div></a>
+      <a href="#packages"><div class="n">Option 3</div><div class="t">Premium</div><div class="p">$8,500 / month · 20 videos + 60–75 photos + advanced ads</div></a>
+    </nav>
+  </div>
+</div>
+
+<!-- packages -->
+<section id="packages">
+  <div class="wrap">
+    <div class="label">Monthly packages</div>
+    <h2 class="big">Choose Your Plan</h2>
+    <p class="sub">Three monthly options. Every package includes creative direction, strategy, casting, editing and delivery.</p>
+
+    <div class="opts">
+      <article class="opt">
+        <div class="lbl">Option 1</div>
+        <h3>Essential</h3>
+        <div class="amt"><b>$3,500</b><span>/ month</span></div>
+        <ul class="checks">
+          <li>1 Half-Day Shoot (up to 4 hours)</li>
+          <li>1 Brand Commercial</li>
+          <li>4 High-Quality Reels</li>
+          <li>4 iPhone Trend-Driven Reels</li>
+          <li>25–30 Edited Photos</li>
+          <li>2 Models</li>
+        </ul>
+        <div class="tot"><span>Total</span><b>9 Videos + 25–30 Photos</b></div>
+      </article>
+
+      <article class="opt rec">
+        <div class="badge">Recommended</div>
+        <div class="lbl">Option 2</div>
+        <h3>Growth</h3>
+        <div class="amt"><b>$5,500</b><span>/ month</span></div>
+        <ul class="checks">
+          <li>1 Full-Day Shoot (up to 8 hours)</li>
+          <li>1 Brand Commercial</li>
+          <li>8 High-Quality Reels</li>
+          <li>8 iPhone Trend-Driven Reels</li>
+          <li>40–50 Edited Photos</li>
+          <li>2 Models</li>
+          <li class="ads">Meta Ads Management</li>
+          <li class="ads">Campaign Setup &amp; Optimization</li>
+          <li class="ads">Ad Creative Testing</li>
+          <li class="ads">Monthly Performance Report</li>
+        </ul>
+        <div class="tot"><span>Total</span><b>17 Videos + 40–50 Photos + Ads Management</b></div>
+      </article>
+
+      <article class="opt">
+        <div class="lbl">Option 3</div>
+        <h3>Premium</h3>
+        <div class="amt"><b>$8,500</b><span>/ month</span></div>
+        <ul class="checks">
+          <li>2 Half-Day Shoots (up to 4 hours each)</li>
+          <li>2 Brand Commercials</li>
+          <li>10 High-Quality Reels</li>
+          <li>8 iPhone Trend-Driven Reels</li>
+          <li>60–75 Edited Photos</li>
+          <li>4 Model Bookings (2 per shoot)</li>
+          <li class="ads">Meta Ads Management</li>
+          <li class="ads">Advanced Campaign Optimization</li>
+          <li class="ads">A/B Ad Creative Testing</li>
+          <li class="ads">Retargeting Campaigns</li>
+          <li class="ads">Monthly Performance Report</li>
+        </ul>
+        <div class="tot"><span>Total</span><b>20 Videos + 60–75 Photos + Advanced Ads Management</b></div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- included -->
+<section id="included">
+  <div class="wrap">
+    <div class="label">Every package</div>
+    <h2 class="big">Included in All Packages</h2>
+    <ul class="inc">
+      <li>Creative Direction</li>
+      <li>Monthly Content Strategy &amp; Ideation</li>
+      <li>Pre-Production &amp; Planning</li>
+      <li>Model Casting &amp; Coordination</li>
+      <li>Professional Editing</li>
+      <li>Color Grading &amp; Sound Design</li>
+      <li>Social Media-Optimized Content Delivery</li>
+    </ul>
+
+    <div class="cols">
+      <div class="card">
+        <h3>Model casting</h3>
+        <p>RICHOFFVISUALS will provide a curated selection of models aligned with ÉLAN EN SOIE’s brand identity and creative vision. The client will select the models that best fit each production from the casting options provided.</p>
+      </div>
+      <div class="card">
+        <h3>Production guidelines</h3>
+        <ul class="notes">
+          <li>All Brand Commercials will be under 45 seconds.</li>
+          <li>All High-Quality Reels and iPhone Trend-Driven Reels will be under 20 seconds each.</li>
+          <li>Content will be planned around approved monthly creative concepts.</li>
+          <li>Additional production hours are billed separately.</li>
+          <li>Advertising services are tailored to the approved strategy, available audience data, and advertising budget.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- terms -->
+<section id="terms">
+  <div class="wrap">
+    <div class="label">The details</div>
+    <h2 class="big">Delivery &amp; Terms</h2>
+
+    <div class="cols">
+      <div class="card">
+        <h3>Content delivery &amp; revisions</h3>
+        <ul class="notes">
+          <li>Final content will be delivered within 7–14 business days following each production day, subject to timely client feedback.</li>
+          <li>Two rounds of revisions are included per deliverable.</li>
+          <li>Additional revisions and reshoots resulting from changes to previously approved creative concepts will be billed separately.</li>
+          <li class="x">Raw footage and project files are not included.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Additional expenses</h3>
+        <ul class="notes">
+          <li>Props, studio rental fees, location fees, additional talent, and specialized production requirements are not included and will be billed separately upon client approval.</li>
+          <li>Advertising spend is not included in the monthly investment and is paid directly by the client.</li>
+          <li class="x">Social media posting and account management are not included.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="cols">
+      <div class="card">
+        <h3>Payment terms</h3>
+        <div class="pay">
+          <div class="main"><b>Upfront</b><span>Monthly payment is due before production begins.</span></div>
+          <div><b>Month to month</b><span>No long-term commitment required.</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Ad spend</h3>
+        <div class="pay">
+          <div><b>Paid by client</b><span>Advertising budget is paid directly to Meta, separate from the monthly investment.</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- summary -->
+<section>
+  <div class="wrap">
+    <div class="label">Summary</div>
+    <h2 class="big">Monthly Investment</h2>
+    <div class="sum">
+      <table>
+        <thead><tr><th>Package</th><th>What you get</th><th>Per month</th></tr></thead>
+        <tbody>
+          <tr><td><b>Essential</b><small>1 half-day shoot</small></td><td>9 Videos + 25–30 Photos</td><td class="amt">$3,500</td></tr>
+          <tr class="rec"><td><b>Growth</b><small>1 full-day shoot</small></td><td>17 Videos + 40–50 Photos + Ads Management</td><td class="amt">$5,500</td></tr>
+          <tr><td><b>Premium</b><small>2 half-day shoots</small></td><td>20 Videos + 60–75 Photos + Advanced Ads Management</td><td class="amt">$8,500</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- next steps -->
+<section>
+  <div class="wrap">
+    <div class="label">Next steps</div>
+    <h2 class="big">How to Get Started</h2>
+    <ol class="steps">
+      <li><h3>Choose</h3><p>Select the monthly package that fits ÉLAN EN SOIE’s goals.</p></li>
+      <li><h3>Plan</h3><p>We align on the monthly creative concepts and select models from the casting options.</p></li>
+      <li><h3>Produce</h3><p>Once the monthly payment is received, we shoot, edit and deliver within 7–14 business days.</p></li>
+    </ol>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div>
+      <div class="logo">RICHOFFVISUALS</div>
+      <div class="tl">Creative Direction | Content Production | Digital Advertising</div>
+    </div>
+    <div class="who"><b>Sebastian Rivera</b><br>Founder, RICHOFFVISUALS</div>
+  </div>
+</footer>
+</body>
+</html>
