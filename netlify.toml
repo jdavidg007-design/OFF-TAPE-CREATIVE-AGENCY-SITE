@@ -24,3 +24,22 @@
 # The Apply Q&A form on the home page (name="apply") is a Netlify Form.
 # Form detection is turned on for this project, so each deploy registers it
 # and submissions show under Forms in the Netlify dashboard.
+
+# Student roadmap API source and package files are not pages; keep them off the public site.
+[[redirects]]
+  from = "/netlify/*"
+  to = "/404"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/package.json"
+  to = "/404"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/package-lock.json"
+  to = "/404"
+  status = 404
+  force = true
