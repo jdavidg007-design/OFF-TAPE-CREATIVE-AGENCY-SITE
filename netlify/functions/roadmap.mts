@@ -50,6 +50,7 @@ function mergeStudent(stored: Record<string, any>, incoming: Record<string, any>
   for (const k of ["deals", "content"]) if (Array.isArray(incoming[k])) out[k] = incoming[k]
   for (const k of ["weeks", "followers"]) if (isObj(incoming[k])) out[k] = incoming[k]
   if (typeof incoming.programNotes === "string") out.programNotes = incoming.programNotes
+  if (typeof incoming.mission === "string") out.mission = incoming.mission.slice(0, 4000)
   // Assignment notes are his; priority and deadline stay David's.
   out.meta = isObj(out.meta) ? out.meta : {}
   if (isObj(incoming.meta)) for (const [id, m] of Object.entries(incoming.meta)) {
