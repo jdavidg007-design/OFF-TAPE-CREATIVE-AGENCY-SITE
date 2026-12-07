@@ -43,3 +43,16 @@
   to = "/404"
   status = 404
   force = true
+
+# Sebas's portal moved from /roadmap to /student-portal; keep old links working.
+[[redirects]]
+  from = "/richoffvisuals/roadmap"
+  to = "/richoffvisuals/student-portal/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/richoffvisuals/roadmap/*"
+  to = "/richoffvisuals/student-portal/:splat"
+  status = 301
+  force = true
