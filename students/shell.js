@@ -16,8 +16,8 @@
   }
   const call = (method, action, body, slug) => request(`/api/students/${action}${slug ? "?student=" + encodeURIComponent(slug) : ""}`, { method, ...(body ? { body: JSON.stringify(body) } : {}) })
   const slugInUrl = () => DEMO ? "" : (/^\/students\/([a-z0-9-]+)\/?$/.exec(location.pathname) || [])[1] || ""
-  const HQ = "/p2p-hq"
-  const atHQ = () => !!DEMO || /^\/p2p-hq\/?$/.test(location.pathname)
+  const HQ = "/p2phq"
+  const atHQ = () => !!DEMO || /^\/p2phq\/?$/.test(location.pathname)
   const portalUrl = slug => (DEMO ? "https://off-tape.com" : location.origin) + "/students/" + slug
   const slugify = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60)
   const clearHash = () => { try { history.replaceState(null, "", location.pathname) } catch { location.hash = "" } }
