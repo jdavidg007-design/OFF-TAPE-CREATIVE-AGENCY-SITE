@@ -160,7 +160,7 @@ export default async (req: Request) => {
     const b = await read()
     if (req.method === "POST") {
       const profile = cleanProfile(isObj(b.profile) ? b.profile : {})
-      if (!profile.first || !profile.name || !profile.agency) return json({ error: "missing_fields" }, 400)
+      if (!profile.first || !profile.name) return json({ error: "missing_fields" }, 400)
       const password = newPassword()
       const res = await db.setJSON(studentKey(slug), { slug, profile, pwHash: hash(password), pwVersion: randomBytes(6).toString("hex"), createdAt: Date.now() }, { onlyIfNew: true })
       return res.modified ? json({ ok: true, password }, 201) : json({ error: "exists" }, 409)
@@ -171,7 +171,7 @@ export default async (req: Request) => {
       let password: string | undefined
       if (isObj(b.profile)) {
         rec.profile = cleanProfile(b.profile)
-        if (!rec.profile.first || !rec.profile.name || !rec.profile.agency) return json({ error: "missing_fields" }, 400)
+        if (!rec.profile.first || !rec.profile.name) return json({ error: "missing_fields" }, 400)
       }
       if (typeof b.archived === "boolean") rec.archived = b.archived
       if (b.newPassword === true) { password = newPassword(); rec.pwHash = hash(password); rec.pwVersion = randomBytes(6).toString("hex") }

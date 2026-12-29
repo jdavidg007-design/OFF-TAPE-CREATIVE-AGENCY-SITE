@@ -3,6 +3,7 @@
 .sh .in{max-width:1040px;margin:0 auto;padding:calc(24px + env(safe-area-inset-top,0px)) max(20px,env(safe-area-inset-left,0px)) 64px}
 .sh .mk{font:500 12px/1.4 var(--font-mono);letter-spacing:.08em;text-transform:uppercase}.sh .mk i{font-style:normal;color:var(--volt-hi)}
 .sh h1{font:700 clamp(38px,7vw,64px)/.95 var(--font-display);text-transform:uppercase;margin:0}
+.sh h1 em{font-style:normal;color:var(--volt)}
 .sh h2{font:700 24px/1 var(--font-display);text-transform:uppercase;margin:0}
 .sh p{margin:0}.sh .mu{color:var(--mute)}.sh .sm{font-size:14px}
 .sh .top{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;margin-bottom:44px}
@@ -14,6 +15,7 @@
 .sh :focus-visible{outline:2px solid var(--volt-hi);outline-offset:2px}
 .sh .cd{background:var(--char);border:1px solid var(--line);border-radius:18px;padding:22px}
 .sh .cd.hi{background:var(--volt-soft);border-color:var(--volt)}
+.sh .cd.hq{border-top:1px solid var(--line);padding:20px 22px;margin-bottom:18px}.sh .hq b{font:700 32px/1 var(--font-display);margin-bottom:6px}.sh .in>.cd+.cd{margin-top:10px}.sh .in>.cd+.row{margin-top:18px}
 .sh .st{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px 24px;align-items:center;margin-bottom:10px}
 .sh .st h2{font-size:26px}.sh .st .ag{margin-top:6px;color:var(--mute)}
 .sh .pr{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;border-top:1px solid var(--line);padding-top:16px}

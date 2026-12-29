@@ -16,6 +16,8 @@
   }
   const call = (method, action, body, slug) => request(`/api/students/${action}${slug ? "?student=" + encodeURIComponent(slug) : ""}`, { method, ...(body ? { body: JSON.stringify(body) } : {}) })
   const slugInUrl = () => DEMO ? "" : (/^\/students\/([a-z0-9-]+)\/?$/.exec(location.pathname) || [])[1] || ""
+  const HQ = "/p2p-hq"
+  const atHQ = () => !!DEMO || /^\/p2p-hq\/?$/.test(location.pathname)
   const portalUrl = slug => (DEMO ? "https://off-tape.com" : location.origin) + "/students/" + slug
   const slugify = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60)
   const clearHash = () => { try { history.replaceState(null, "", location.pathname) } catch { location.hash = "" } }
@@ -25,7 +27,7 @@
   // ---- Template + profile = one student's portal content ----
   function info(t, slug, p) {
     const d = t.defaults, start = p.followersStart ?? 0
-    const i = { ...t.terms, slug, first: p.first, name: p.name, agency: p.agency, city: p.city || "your city", role: p.role || d.role, platform: p.platform || d.platform,
+    const i = { ...t.terms, slug, first: p.first, name: p.name, agency: p.agency || "the agency", city: p.city || "your city", role: p.role || d.role, platform: p.platform || d.platform,
       firstVideo: p.firstVideo || d.firstVideo, followersStart: start, followersTarget: p.followersTarget || Math.max(10000, start * 2), previousDeal: p.previousDeal ?? 0, deal1: p.deal1 || d.deal1, deal2: p.deal2 || d.deal2 }
     return i
   }
@@ -66,8 +68,9 @@
 
   function login(note = "") {
     const slug = slugInUrl()
-    const $ = screen(`<div class="lg"><div>${brand}<h1>Roadmap to <em>success</em></h1><p class="mu">${slug ? "This page is private. Sign in with your password." : "Mentor sign-in. Students use the personal link David sent them."}</p>
-      <form><input id="pw" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" placeholder="Password" aria-label="Password" required><button class="go">${slug ? "Open roadmap" : "Sign in"}</button><p class="er sm" role="status">${esc(note)}</p></form></div></div>`)
+    if (!slug) document.title = "OFF-TAPE P2P HQ"
+    const $ = screen(`<div class="lg"><div>${brand}<h1>${slug ? "Roadmap to <em>success</em>" : "OFF-TAPE P2P <em>HQ</em>"}</h1><p class="mu">${slug ? "This page is private. Sign in with your password." : "Private to David. Students, please use the personal link David sent you."}</p>
+      <form><input id="pw" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" placeholder="${slug ? "Password" : "Admin password"}" aria-label="${slug ? "Password" : "Admin password"}" required><button class="go">${slug ? "Open roadmap" : "Open HQ"}</button><p class="er sm" role="status">${esc(note)}</p></form></div></div>`)
     $("form").onsubmit = async e => {
       e.preventDefault()
       const b = $("button"), er = $(".er")
@@ -93,13 +96,13 @@
     app.className = ""; app.innerHTML = ""
     const el = app.appendChild(document.createElement("div"))
     unmount = window.P2P_MOUNT({ el, role: r.body.role, info: i, template, profile: r.body.profile, short,
-      api: { token: () => ss.get(KEY), request, fetch: rawFetch, signOut, confirm: m => window.confirm(m), expired: () => setTimeout(() => { ss.del(KEY); login("You were signed out. Sign in again; unsaved changes are kept on this device.") }), toList: () => { clearHash(); back ? back() : location.assign("/students/") } } })
+      api: { token: () => ss.get(KEY), request, fetch: rawFetch, signOut, confirm: m => window.confirm(m), expired: () => setTimeout(() => { ss.del(KEY); login("You were signed out. Sign in again; unsaved changes are kept on this device.") }), toList: () => { clearHash(); back ? back() : location.assign(HQ) } } })
   }
 
   // ---- Admin: list ----
   let cache = null
   async function list() {
-    document.title = "Students | OFF-TAPE Passion to Profit"
+    document.title = "OFF-TAPE P2P HQ"
     loading()
     let r, t
     try { [r, t] = await Promise.all([call("GET", "list"), call("GET", "template")]) } catch { return failed("Can't reach the portal. Check your connection.", list) }
@@ -115,11 +118,12 @@
   function draw(archived) {
     const all = cache.students, shown = all.filter(s => s.archived === archived), nArch = all.filter(s => s.archived).length
     const $ = screen(`<div class="in">${header(`<button class="t" data-a="template">Master template</button><button class="t" data-a="out">Sign out</button>`)}
-      <div class="hd"><div><h1>${archived ? "Archived" : "Your students"}</h1><p class="mu">${archived ? "Archived students can't sign in. Their progress is kept." : "Each student gets their own private portal, built from your master template."}</p></div><button class="go" data-a="new">New student</button></div>
-      ${shown.map(s => { const p = s.profile; return `<article class="cd st" data-s="${esc(s.slug)}"><div><h2>${esc(p.name)}</h2><p class="ag">${esc(p.agency)}${p.city ? " · " + esc(p.city) : ""}</p></div>
+      <div class="hd"><div><h1>${archived ? "Archived" : "OFF-TAPE P2P <em>HQ</em>"}</h1><p class="mu">${archived ? "Archived students can't sign in. Their progress is kept." : "Only you can open this page. Manage every student and create new portals here."}</p></div><button class="go" data-a="new">New student</button></div>
+      ${archived || !shown.length ? "" : `<div class="cd pr hq">${[[shown.length, shown.length === 1 ? "Active student" : "Active students"], [shown.reduce((n, s) => n + s.sessions, 0), "Sessions completed"], [shown.filter(s => !s.updatedAt).length, "Not started yet"], [shown.filter(s => s.updatedAt && Date.now() - s.updatedAt > 14 * 864e5).length, "Quiet for 2+ weeks"]].map(([n, l]) => `<div><b>${n}</b><span>${l}</span></div>`).join("")}</div>`}
+      ${shown.map(s => { const p = s.profile; return `<article class="cd st" data-s="${esc(s.slug)}"><div><h2>${esc(p.name)}</h2><p class="ag">${p.agency ? esc(p.agency) : "Agency not added yet"}${p.city ? " · " + esc(p.city) : ""}</p></div>
         <div class="row">${s.archived ? `<button data-a="restore">Restore</button>` : `<button class="go" data-a="open">Open portal</button><button data-a="edit">Edit</button><button data-a="link">Copy link</button><button class="t" data-a="more" aria-expanded="false">More</button>`}</div>
-        <div class="pr"><div><b>${s.sessions}/12</b><span>Sessions done</span><div class="pb"><i style="width:${s.sessions / 12 * 100}%"></i></div></div><div><b>${s.lessons}/19</b><span>Lessons watched</span><div class="pb"><i style="width:${s.lessons / 19 * 100}%"></i></div></div><div><b>${ago(s.updatedAt)}</b><span>Last update</span></div><div><b>${week(s.lastReport)}</b><span>Last weekly report</span></div></div></article>` }).join("") || `<div class="cd"><h2>${archived ? "Nobody archived" : "No students yet"}</h2><p class="mu" style="margin-top:10px">${archived ? "Students you archive show up here." : "Add your first student. It takes a name, an agency and whatever you want to personalize."}</p></div>`}
-      ${nArch || archived ? `<button class="t" data-a="arch">${archived ? "Back to your students" : `Archived (${nArch})`}</button>` : ""}</div>`)
+        <div class="pr"><div><b>${s.sessions}/12</b><span>Sessions done</span><div class="pb"><i style="width:${s.sessions / 12 * 100}%"></i></div></div><div><b>${s.lessons}/19</b><span>Lessons watched</span><div class="pb"><i style="width:${s.lessons / 19 * 100}%"></i></div></div><div><b>${ago(s.updatedAt)}</b><span>Last update</span></div><div><b>${week(s.lastReport)}</b><span>Last weekly report</span></div></div></article>` }).join("") || `<div class="cd"><h2>${archived ? "Nobody archived" : "No students yet"}</h2><p class="mu" style="margin-top:10px">${archived ? "Students you archive show up here." : "Add your first student. It takes a name and whatever you want to personalize."}</p></div>`}
+      ${nArch || archived ? `<button class="t" data-a="arch">${archived ? "Back to HQ" : `Archived (${nArch})`}</button>` : ""}</div>`)
     app.querySelector(".in").onclick = async e => {
       const b = e.target.closest("button[data-a]"); if (!b) return
       const card = b.closest("[data-s]"), slug = card?.dataset.s, a = b.dataset.a, s = all.find(x => x.slug === slug)
@@ -146,17 +150,18 @@
 
   // ---- Admin: master template ----
   function setup(manage) {
-    const $ = screen(`<div class="in">${header(manage ? `<button class="t" id="bk">Back to your students</button>` : "")}<div class="hd"><div><h1>Master template</h1><p class="mu">${manage ? "The standard roadmap behind every portal. Loading a new file updates all students; their progress and personal details stay." : "One-time setup: load the template file, and you can start adding students."}</p></div></div>
-      <div class="cd"><label>Template file<small>The template.json file that came with this portal. It is stored privately, not on the public site.</small><input id="tf" type="file" accept=".json,application/json"></label><p class="sm er" role="status" style="margin-top:12px"></p>${manage ? `<div class="row" style="margin-top:8px"><button id="cp">Copy current template</button></div>` : ""}</div></div>`)
+    const $ = screen(`<div class="in">${header(manage ? `<button class="t" id="bk">Back to HQ</button>` : "")}<div class="hd"><div><h1>Master template</h1><p class="mu">${manage ? "The standard roadmap behind every portal. Loading a new file updates all students; their progress and personal details stay." : "One-time setup: load the setup file this portal came with. Any students inside it are added in the same step."}</p></div></div>
+      <div class="cd"><label>Setup or template file<small>It is stored privately, not on the public site. Students who already have a portal are left as they are.</small><input id="tf" type="file" accept=".json,application/json"></label><p class="sm er" role="status" style="margin-top:12px"></p>${manage ? `<div class="row" style="margin-top:8px"><button id="cp">Copy current template</button></div>` : ""}</div></div>`)
     if (manage) { $("#bk").onclick = () => draw(false); $("#cp").onclick = e => copy(JSON.stringify(cache.template, null, 1), e.target) }
     $("#tf").onchange = async e => {
       const er = $(".er")
       try {
-        const template = JSON.parse(await e.target.files[0].text())
-        const r = await call("PUT", "template", { template })
+        const data = JSON.parse(await e.target.files[0].text())
+        const r = await call("PUT", "template", { template: data.template || data })
         if (r.status !== 200) throw new Error("bad")
+        if (Array.isArray(data.students) && data.students.length) { er.textContent = "Adding students…"; return addAll(data.students) }
         list()
-      } catch { er.textContent = "That file isn't a portal template. Choose the template.json file." }
+      } catch { er.textContent = "That file didn't load. Choose the setup or template file and try again." }
     }
   }
 
@@ -166,9 +171,9 @@
     const preview = () => { const q = read(false); return filler(info(T, "x", { ...q, first: q.first || "the student", name: q.name || "", agency: q.agency || "the agency" }), q.markets || d.markets) }
     const val = v => Array.isArray(v) ? v.join("\n") : v ?? ""
     const inp = (id, label, hint = "", o = {}) => `<label class="${o.wide ? "wide" : ""}">${label}${hint ? `<small>${hint}</small>` : ""}${o.area ? `<textarea id="${id}" rows="${o.area}" ${o.ph ? `data-ph="${o.ph}"` : ""}>${esc(val(o.v ?? p[id]))}</textarea>` : `<input id="${id}" value="${esc(val(o.v ?? p[id]))}" ${o.num ? `inputmode="numeric"` : ""} ${o.req ? "required" : ""} ${o.ph ? `data-ph="${o.ph}"` : ""} autocomplete="off">`}</label>`
-    const $ = screen(`<div class="in">${header(`<button class="t" id="bk">Back to your students</button>`)}<div class="hd"><div><h1>${s ? "Edit " + esc(p.first) : "New student"}</h1><p class="mu">Only the first three fields are required. Anything left blank uses the standard text shown in grey.</p></div></div>
+    const $ = screen(`<div class="in">${header(`<button class="t" id="bk">Back to HQ</button>`)}<div class="hd"><div><h1>${s ? "Edit " + esc(p.first) : "New student"}</h1><p class="mu">Only the two names are required. Anything left blank uses the standard text shown in grey.</p></div></div>
       <form class="f" novalidate>
-      <fieldset><h2 class="wide">Student</h2>${inp("name", "Full name", "", { req: 1 })}${inp("first", "Name you call them", "Used throughout the portal", { req: 1 })}${inp("agency", "Agency or business name", "", { req: 1 })}${inp("city", "City")}${inp("role", "Title they're building toward", "", { ph: "role" })}${s ? `<label>Portal link<small>Stays the same so the student's link keeps working</small><input id="slug" value="${esc(portalUrl(s.slug))}" readonly></label>` : inp("slug", "Portal link", "off-tape.com/students/…")}</fieldset>
+      <fieldset><h2 class="wide">Student</h2>${inp("name", "Full name", "", { req: 1 })}${inp("first", "Name you call them", "Used throughout the portal", { req: 1 })}${inp("agency", "Agency or business name", "You can add this later")}${inp("city", "City")}${inp("role", "Title they're building toward", "", { ph: "role" })}${s ? `<label>Portal link<small>Stays the same so the student's link keeps working</small><input id="slug" value="${esc(portalUrl(s.slug))}" readonly></label>` : inp("slug", "Portal link", "off-tape.com/students/…")}</fieldset>
       <fieldset><h2 class="wide">Numbers and targets</h2>${inp("previousDeal", "Highest deal so far ($)", "", { num: 1 })}${inp("platform", "Main platform", "", { ph: "platform" })}${inp("deal1", "First deal target ($)", "Month 1", { num: 1, ph: "deal1" })}${inp("deal2", "Second deal target ($)", "Month 2", { num: 1, ph: "deal2" })}${inp("followersStart", "Followers today", "", { num: 1 })}${inp("followersTarget", "Follower goal", "Blank doubles today's count, 10,000 minimum", { num: 1 })}</fieldset>
       <fieldset><h2 class="wide">Vision and brand</h2>${inp("tagline", "Welcome line", "", { wide: 1, area: 2, ph: "tagline" })}${[0, 1, 2].map(n => `<label class="wide">${["Where they want to be", "How their role changes", "Why they're ready"][n]}<textarea id="vision${n}" rows="3" data-ph="vision.${n}">${esc(p.vision?.[n] || "")}</textarea></label>`).join("")}${inp("mission", "Mission statement", "The student can write or edit this in the portal", { wide: 1, area: 4 })}${inp("brandGoal", "Personal brand goal", "", { wide: 1, area: 2, ph: "brandGoal" })}${inp("firstVideo", "Footage for the first BTS vs. Results video", "For example: Wynwood car shoot", { wide: 1, ph: "firstVideo" })}${inp("markets", "Target markets", "One per line", { area: 4, ph: "markets" })}${inp("priorities", "Starting priorities", s ? "One per line. After the portal has been used, edit these inside the portal" : "One per line", { area: 4, ph: "priorities" })}</fieldset>
       <fieldset><h2 class="wide">Onboarding notes</h2>${inp("onboarding", "Notes from the onboarding call", "Start a line with # to begin a new section. The student can read these.", { wide: 1, area: 10 })}</fieldset>
@@ -224,7 +229,7 @@
       e.preventDefault()
       const er = $(".er"), b = $("form .go"), q = read()
       const stop = (m, id) => { er.textContent = m; $("#" + id)?.focus() }
-      for (const [k, m] of [["name", "Add the student's full name."], ["first", "Add the name you call them."], ["agency", "Add the agency or business name."]]) if (!q[k]) return stop(m, k)
+      for (const [k, m] of [["name", "Add the student's full name."], ["first", "Add the name you call them."]]) if (!q[k]) return stop(m, k)
       for (const k of ["previousDeal", "deal1", "deal2", "followersStart", "followersTarget"]) if (Number.isNaN(q[k])) return stop("Use a plain number, such as 3500 or 22k.", k)
       if (q.followersTarget && q.followersTarget <= (q.followersStart || 0)) return stop("The follower goal has to be higher than today's count.", "followersTarget")
       const ses = readSessions(); if (Object.keys(ses).length) q.sessions = ses
@@ -241,11 +246,28 @@
     }
   }
 
+  // Adds every student in a setup file. Passwords are shown once, so they are listed even if a later student fails.
+  async function addAll(students) {
+    const made = [], had = [], bad = []
+    for (const { slug, profile } of students) {
+      let r = null
+      try { r = await call("POST", "student", { profile }, slug) } catch {}
+      if (r?.status === 201) made.push({ slug, p: profile, password: r.body.password })
+      else (r?.status === 409 ? had : bad).push(profile?.first || slug)
+    }
+    if (!made.length && !bad.length) return list()
+    const $ = screen(`<div class="in">${header()}<div class="hd"><div><h1>${made.length ? `${made.length} ${made.length === 1 ? "portal is" : "portals are"} ready` : "No portals added"}</h1><p class="mu">${made.length ? "Copy each welcome message now. Passwords are shown only once; you can always create a new one from the student list." : ""}${had.length ? ` Already set up and left as they were: ${esc(had.join(", "))}.` : ""}</p>${bad.length ? `<p class="er">Not added: ${esc(bad.join(", "))}. Load the same file again to retry.</p>` : ""}</div></div>
+      ${made.map((m, n) => `<div class="cd"><h2>${esc(m.p.name)}</h2><div class="cr"><div><span>Link</span><b>${esc(portalUrl(m.slug))}</b></div><div><span>Password</span><b>${esc(m.password)}</b></div></div><div class="row"><button data-n="${n}">Copy welcome message</button></div></div>`).join("")}
+      <div class="row"><button class="go" id="dn">Go to HQ</button></div></div>`)
+    app.querySelectorAll("[data-n]").forEach(b => { b.onclick = () => { const m = made[b.dataset.n]; copy(welcome(m.p, m.slug, m.password), b) } })
+    $("#dn").onclick = list
+  }
+
+  const welcome = (p, slug, password) => `Hey ${p.first}! Your Passion to Profit portal is ready.\n\nLink: ${portalUrl(slug)}\nPassword: ${password}\n\nIt has your roadmap, your 12 sessions, assignments and progress trackers. Start with "Your next step" on the first page.`
   function ready(p, slug, password, fresh) {
-    const url = portalUrl(slug)
-    const msg = `Hey ${p.first}! Your Passion to Profit portal is ready.\n\nLink: ${url}\nPassword: ${password}\n\nIt has your roadmap, your 12 sessions, assignments and progress trackers. Start with "Your next step" on the first page.`
+    const url = portalUrl(slug), msg = welcome(p, slug, password)
     const $ = screen(`<div class="in">${header()}<div class="hd"><div><h1>${fresh ? `${esc(p.first)}'s portal is ready` : "New password"}</h1><p class="mu">Copy the password now. It is shown only once; you can always create a new one from the student list.</p></div></div>
-      <div class="cd hi"><div class="cr"><div><span>Link</span><b>${esc(url)}</b></div><div><span>Password</span><b>${esc(password)}</b></div></div><div class="row"><button class="go" id="cm">Copy welcome message</button><button id="op">Open portal</button><button class="t" id="dn">Back to your students</button></div></div></div>`)
+      <div class="cd hi"><div class="cr"><div><span>Link</span><b>${esc(url)}</b></div><div><span>Password</span><b>${esc(password)}</b></div></div><div class="row"><button class="go" id="cm">Copy welcome message</button><button id="op">Open portal</button><button class="t" id="dn">Back to HQ</button></div></div></div>`)
     $("#cm").onclick = e => copy(msg, e.target)
     $("#op").onclick = () => DEMO ? open(slug, list) : location.assign("/students/" + slug)
     $("#dn").onclick = list
@@ -253,8 +275,9 @@
 
   async function start() {
     if (DEMO) { ss.set(KEY, DEMO.token()); return list() }
-    if (!ss.get(KEY)) return login()
     const slug = slugInUrl()
+    if (!slug && !atHQ()) return void screen(`<div class="lg"><div>${brand}<h1>Roadmap to <em>success</em></h1><p class="mu">Open your portal with the personal link David sent you.</p></div></div>`)
+    if (!ss.get(KEY)) return login()
     return slug ? open(slug) : list()
   }
   window.addEventListener("pageshow", e => { if (e.persisted && !DEMO) location.reload() })

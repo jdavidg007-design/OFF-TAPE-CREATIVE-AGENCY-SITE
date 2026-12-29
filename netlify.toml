@@ -62,3 +62,9 @@
   from = "/students/*"
   to = "/students/index.html"
   status = 200
+
+# David's private admin page (OFF-TAPE P2P HQ). Same page file; it needs the admin password.
+[[redirects]]
+  from = "/p2p-hq/*"
+  to = "/students/index.html"
+  status = 200

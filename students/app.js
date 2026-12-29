@@ -1205,7 +1205,7 @@ window.P2P_MOUNT = function (P) {
       s = [
         ["Student", I.name],
         ["Mentor", I.mentor],
-        ["Creative agency", I.agency],
+        ["Creative agency", P.profile.agency || "To be added"],
         ["Program", I.program],
         ["Duration", I.duration],
         ["Private sessions", "12 calls"],
@@ -4998,8 +4998,7 @@ window.P2P_MOUNT = function (P) {
               children: [
                 "Mentor: ",
                 I.mentor,
-                " · Agency: ",
-                I.agency,
+                P.profile.agency ? " · Agency: " + I.agency : "",
                 " · 12 private calls × 60 minutes within one year · recommended about every two weeks · onboarding completed",
               ],
             }),
@@ -5449,7 +5448,7 @@ window.P2P_MOUNT = function (P) {
         const k = new FileReader();
         ((k.onload = () => {
           try {
-            const S = JSON.parse(String(k.result));
+            const S = JSON.parse(String(k.result).replace(/"(brand|content|ms)-bugatti"/g, '"$1-first"'));
             if (!S || S.student !== t.student) throw new Error("wrong");
             (s(S), c("Backup imported."));
           } catch {
