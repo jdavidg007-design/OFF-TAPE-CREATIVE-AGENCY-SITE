@@ -14,7 +14,7 @@
     try { body = await r.json() } catch {}
     return { status: r.status, body }
   }
-  const call = (method, action, body, slug) => request(`/api/students/${action}${slug ? "?student=" + encodeURIComponent(slug) : ""}`, { method, ...(body ? { body: JSON.stringify(body) } : {}) })
+  const call = (method, action, body, slug, query) => request(`/api/students/${action}${slug ? "?student=" + encodeURIComponent(slug) : query ? "?" + query : ""}`, { method, ...(body ? { body: JSON.stringify(body) } : {}) })
   const slugInUrl = () => DEMO ? "" : (/^\/students\/([a-z0-9-]+)\/?$/.exec(location.pathname) || [])[1] || ""
   // Students stay signed in on their own device for 30 days, per portal. The admin sign-in ends with the browser tab.
   const auth = {
@@ -66,6 +66,7 @@
     if (unmount) { unmount(); unmount = null }
     app.className = "sh"; app.innerHTML = html
     window.scrollTo(0, 0)
+    const on = app.querySelector(".tabs [aria-current]"); if (on) on.parentNode.scrollLeft = on.offsetLeft - on.parentNode.offsetLeft - 60
     return s => app.querySelector(s)
   }
   const brand = `<span class="mk">OFF-TAPE <i>|</i> Passion to Profit</span>`
@@ -90,7 +91,7 @@
       b.disabled = false
     }
   }
-  const signOut = () => { lib = null; auth.del(); clearHash(); DEMO ? DEMO.signOut(start) : login() }
+  const signOut = () => { lib = null; cache = null; hq.forget(); auth.del(); clearHash(); DEMO ? DEMO.signOut(start) : login() }
 
   async function open(slug, back) {
     loading()
@@ -103,7 +104,7 @@
     app.className = ""; app.innerHTML = ""
     const el = app.appendChild(document.createElement("div"))
     unmount = window.P2P_MOUNT({ el, role: r.body.role, info: i, template, profile: r.body.profile, short,
-      api: { token: () => auth.get(), request, fetch: rawFetch, signOut, confirm: m => window.confirm(m), expired: () => setTimeout(() => { auth.del(); login("You were signed out. Sign in again; unsaved changes are kept on this device.") }), toList: () => { clearHash(); back ? back() : location.assign(HQ) } } })
+      api: { token: () => auth.get(), request, fetch: rawFetch, signOut, confirm: m => window.confirm(m), expired: () => setTimeout(() => { auth.del(); login("You were signed out. Sign in again; unsaved changes are kept on this device.") }), toList: () => { clearHash(); back ? back() : location.assign(HQ + "#student/" + slug) } } })
   }
 
   // ---- Admin: list ----
@@ -113,17 +114,29 @@
     loading()
     let r, t
     try { [r, t] = await Promise.all([call("GET", "list"), call("GET", "template")]) } catch { return failed("Can't reach the portal. Check your connection.", list) }
-    if (r.status !== 200) { auth.del(); return login() }
-    cache = { students: r.body.students.sort((a, b) => b.createdAt - a.createdAt), template: t.body?.template }
+    if (r.status === 401) { auth.del(); return login() }
+    if (r.status !== 200) return failed("Your students didn't load.", list)
+    hq.forget()
+    cache = { at: Date.now(), students: r.body.students.sort((a, b) => b.createdAt - a.createdAt), template: t.body?.template }
     if (!cache.template) return setup()
-    location.hash === "#resources" ? resources() : draw(false)
+    route()
   }
+  // Each HQ tab has its own address (#today, #calendar, ...), so links, Back and refresh work.
+  const TABS = [["today", "Today"], ["students", "Students"], ["calendar", "Calendar"], ["payments", "Payments"], ["leads", "Leads"], ["resources", "Resources"]]
+  function route() {
+    const h = location.hash.slice(1), tab = /^student\/[a-z0-9-]+$/.test(h) || TABS.some(([k]) => k === h) ? h : "today"
+    document.title = `${TABS.find(([k]) => k === tab)?.[1] || "Student"} | OFF-TAPE P2P HQ`
+    tab === "resources" ? resources() : tab === "students" ? draw(false) : hq.show(tab)
+  }
+  const at = tab => { try { history.replaceState(null, "", "#" + tab) } catch {} }
+  window.addEventListener("hashchange", () => { if (!atHQ() || unmount || !cache?.template || !auth.get()) return; Date.now() - cache.at > 3e5 ? list() : route() })
   const ago = ms => { if (!ms) return "Not started"; const d = Math.floor((Date.now() - ms) / 864e5); return d < 1 ? "Today" : d === 1 ? "Yesterday" : d + " days ago" }
   const week = k => { if (!k) return "None yet"; const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d).toLocaleDateString("en-US", { month: "short", day: "numeric" }) }
   const header = (right = "") => `<div class="top">${brand}<div class="row">${right}</div></div>${DEMO ? `<div class="demo">${DEMO.note}</div>` : ""}`
 
-  const tabs = on => `<nav class="tabs" aria-label="HQ">${[["students", "Students"], ["resources", "Resources"]].map(([k, l]) => `<button data-tab="${k}" ${k === on ? `aria-current="page"` : ""}>${l}</button>`).join("")}</nav>`
-  const wireTabs = () => app.querySelectorAll("[data-tab]").forEach(b => { b.onclick = e => { e.stopPropagation(); if (b.dataset.tab === "resources") { try { history.replaceState(null, "", "#resources") } catch {} resources() } else { clearHash(); draw(false) } } })
+  const tabs = on => `<nav class="tabs" aria-label="HQ">${TABS.map(([k, l]) => `<a href="#${k}" ${k === on ? `aria-current="page"` : ""}>${l}</a>`).join("")}</nav>`
+  const hq = window.P2P_HQ({ app, esc, call, screen, header, tabs, loading, failed, copy, money, ago, week, signOut, portalUrl, students: () => cache.students, template: () => cache.template,
+    expired: () => { auth.del(); login("You were signed out. Sign in again.") }, editStudent: s => form(s), newStudent: name => form(null, name) })
 
   // ---- Admin: resources ----
   // The starter list comes from the template's own links; it is saved as David's list on the first edit.
@@ -143,7 +156,6 @@
   }
   let lib = null
   async function resources() {
-    document.title = "Resources | OFF-TAPE P2P HQ"
     if (!lib) {
       loading()
       let r
@@ -155,7 +167,6 @@
     const $ = screen(`<div class="in">${header(`<button class="t" id="so">Sign out</button>`)}${tabs("resources")}
       <div class="hd"><div><h1>Resources</h1><p class="mu">Everything you teach with, in one place. Only you see this page; copy a link to send it to a student.</p></div><button class="go" id="ad">Add resource</button></div>
       <input id="q" type="search" placeholder="Search resources" aria-label="Search resources" autocomplete="off"><div id="ls"></div></div>`)
-    wireTabs()
     $("#so").onclick = signOut
     const save = async items => {
       const r = await call("PUT", "resources", { items })
@@ -195,16 +206,15 @@
   }
 
   function draw(archived) {
-    document.title = "OFF-TAPE P2P HQ"
+    at("students")
     const all = cache.students, shown = all.filter(s => s.archived === archived), nArch = all.filter(s => s.archived).length
     const $ = screen(`<div class="in">${header(`<button class="t" data-a="template">Master template</button><button class="t" data-a="out">Sign out</button>`)}${tabs("students")}
-      <div class="hd"><div><h1>${archived ? "Archived" : "OFF-TAPE P2P <em>HQ</em>"}</h1><p class="mu">${archived ? "Archived students can't sign in. Their progress is kept." : "Only you can open this page. Manage every student and create new portals here."}</p></div><button class="go" data-a="new">New student</button></div>
+      <div class="hd"><div><h1>${archived ? "Archived" : "Students"}</h1><p class="mu">${archived ? "Archived students can't sign in. Their progress is kept." : "Manage every student and create new portals here."}</p></div><button class="go" data-a="new">New student</button></div>
       ${archived || !shown.length ? "" : `<div class="cd pr hq">${[[shown.length, shown.length === 1 ? "Active student" : "Active students"], [shown.reduce((n, s) => n + s.sessions, 0), "Sessions completed"], [shown.filter(s => !s.updatedAt).length, "Not started yet"], [shown.filter(s => s.updatedAt && Date.now() - s.updatedAt > 14 * 864e5).length, "Quiet for 2+ weeks"]].map(([n, l]) => `<div><b>${n}</b><span>${l}</span></div>`).join("")}</div>`}
-      ${shown.map(s => { const p = s.profile; return `<article class="cd st" data-s="${esc(s.slug)}"><div><h2>${esc(p.name)}</h2><p class="ag">${p.agency ? esc(p.agency) : "Agency not added yet"}${p.city ? " · " + esc(p.city) : ""}</p></div>
-        <div class="row">${s.archived ? `<button data-a="restore">Restore</button>` : `<button class="go" data-a="open">Open portal</button><button data-a="edit">Edit</button><button data-a="link">Copy link</button><button class="t" data-a="more" aria-expanded="false">More</button>`}</div>
+      ${shown.map(s => { const p = s.profile; return `<article class="cd st" data-s="${esc(s.slug)}"><div><h2>${s.archived ? esc(p.name) : `<a href="#student/${esc(s.slug)}">${esc(p.name)}</a>`}</h2><p class="ag">${p.agency ? esc(p.agency) : "Agency not added yet"}${p.city ? " · " + esc(p.city) : ""}</p></div>
+        <div class="row">${s.archived ? `<button data-a="restore">Restore</button>` : `<a class="b go" href="#student/${esc(s.slug)}">View</a><button data-a="open">Open portal</button><button data-a="edit">Edit</button><button data-a="link">Copy link</button><button class="t" data-a="more" aria-expanded="false">More</button>`}</div>
         <div class="pr"><div><b>${s.sessions}/12</b><span>Sessions done</span><div class="pb"><i style="width:${s.sessions / 12 * 100}%"></i></div></div><div><b>${s.lessons}/19</b><span>Lessons watched</span><div class="pb"><i style="width:${s.lessons / 19 * 100}%"></i></div></div><div><b>${ago(s.updatedAt)}</b><span>Last update</span></div><div><b>${week(s.lastReport)}</b><span>Last weekly report</span></div></div></article>` }).join("") || `<div class="cd"><h2>${archived ? "Nobody archived" : "No students yet"}</h2><p class="mu" style="margin-top:10px">${archived ? "Students you archive show up here." : "Add your first student. It takes a name and whatever you want to personalize."}</p></div>`}
-      ${nArch || archived ? `<button class="t" data-a="arch">${archived ? "Back to HQ" : `Archived (${nArch})`}</button>` : ""}</div>`)
-    wireTabs()
+      ${nArch || archived ? `<button class="t" data-a="arch">${archived ? "Back to students" : `Archived (${nArch})`}</button>` : ""}</div>`)
     app.querySelector(".in").onclick = async e => {
       const b = e.target.closest("button[data-a]"); if (!b) return
       const card = b.closest("[data-s]"), slug = card?.dataset.s, a = b.dataset.a, s = all.find(x => x.slug === slug)
@@ -258,7 +268,7 @@
   const BADPW = "Use at least 6 characters, and not your own admin password."
 
   // ---- Admin: new / edit student ----
-  function form(s) {
+  function form(s, name) {
     const T = cache.template, p = s?.profile || {}, d = T.defaults
     const preview = () => { const q = read(false); return filler(info(T, "x", { ...q, first: q.first || "the student", name: q.name || "", agency: q.agency || "the agency" }), q.markets || d.markets) }
     const val = v => Array.isArray(v) ? v.join("\n") : v ?? ""
@@ -315,6 +325,7 @@
       if (e.target.id === "name") { if (!firstTouched) $("#first").value = e.target.value.trim().split(/\s+/)[0]; if (!s && !slugTouched) $("#slug").value = slugify(e.target.value) }
       ph()
     }
+    if (name) { $("#name").value = name; $("#first").value = name.split(/\s+/)[0]; $("#slug").value = slugify(name) }
     ph()
     $("#bk").onclick = $("#cx").onclick = () => draw(false)
     $("form").onsubmit = async e => {
@@ -353,7 +364,7 @@
       ${made.map((m, n) => `<div class="cd"><h2>${esc(m.p.name)}</h2><div class="cr"><div><span>Link</span><b>${esc(portalUrl(m.slug))}</b></div><div><span>Password</span><b>${esc(m.password)}</b></div></div><div class="row"><button data-n="${n}">Copy welcome message</button></div></div>`).join("")}
       <div class="row"><button class="go" id="dn">Go to HQ</button></div></div>`)
     app.querySelectorAll("[data-n]").forEach(b => { b.onclick = () => { const m = made[b.dataset.n]; copy(welcome(m.p, m.slug, m.password), b) } })
-    $("#dn").onclick = list
+    $("#dn").onclick = () => { at("students"); list() }
   }
 
   const welcome = (p, slug, password) => `Hey ${p.first}! Your Passion to Profit portal is ready.\n\nLink: ${portalUrl(slug)}\nPassword: ${password}\n\nIt has your roadmap, your 12 sessions, assignments and progress trackers. Start with "Your next step" on the first page.`
@@ -364,7 +375,7 @@
     $("#cl").onclick = e => copy(login, e.target)
     $("#cm").onclick = e => copy(msg, e.target)
     $("#op").onclick = () => DEMO ? open(slug, list) : location.assign("/students/" + slug)
-    $("#dn").onclick = list
+    $("#dn").onclick = () => { at("students"); list() }
   }
 
   async function start() {

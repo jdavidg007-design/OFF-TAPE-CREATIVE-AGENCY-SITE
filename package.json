@@ -4,6 +4,7 @@
   "type": "module",
   "dependencies": {
     "@netlify/blobs": "^11.1.12",
-    "@netlify/functions": "^6.1.2"
+    "@netlify/functions": "^6.1.2",
+    "ical.js": "^2.2.1"
   }
 }
