@@ -145,6 +145,21 @@ export default async (req: Request) => {
     }
   }
 
+  // David's resource library. Null until the first edit; the HQ then shows a starter list built from the template.
+  if (action === "resources") {
+    if (!admin) return json({ error: "forbidden" }, 403)
+    if (req.method === "GET") return json({ items: await db.get("resources", { type: "json" }) })
+    if (req.method === "PUT") {
+      const { items } = await read()
+      if (!Array.isArray(items) || items.length > 500) return json({ error: "bad_request" }, 400)
+      const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "")
+      const out = items.filter(isObj).map(x => ({ id: str(x.id, 40), group: str(x.group, 60), title: str(x.title, 160), url: str(x.url, 2000), note: str(x.note, 600) }))
+      if (out.length !== items.length || out.some(x => !x.id || !x.group || !x.title || !/^https?:\/\/\S+$/i.test(x.url))) return json({ error: "bad_request" }, 400)
+      await db.setJSON("resources", out)
+      return json({ ok: true, items: out })
+    }
+  }
+
   if (action === "list" && req.method === "GET") {
     if (!admin) return json({ error: "forbidden" }, 403)
     const { blobs } = await db.list({ prefix: "student/" })
@@ -213,6 +228,6 @@ export default async (req: Request) => {
 }
 
 export const config: Config = {
-  path: ["/api/students/login", "/api/students/list", "/api/students/student", "/api/students/state", "/api/students/template"],
+  path: ["/api/students/login", "/api/students/list", "/api/students/student", "/api/students/state", "/api/students/template", "/api/students/resources"],
   rateLimit: { windowLimit: 60, windowSize: 60, aggregateBy: ["ip", "domain"] },
 }

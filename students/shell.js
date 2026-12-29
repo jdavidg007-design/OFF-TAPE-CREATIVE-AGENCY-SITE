@@ -90,7 +90,7 @@
       b.disabled = false
     }
   }
-  const signOut = () => { auth.del(); clearHash(); DEMO ? DEMO.signOut(start) : login() }
+  const signOut = () => { lib = null; auth.del(); clearHash(); DEMO ? DEMO.signOut(start) : login() }
 
   async function open(slug, back) {
     loading()
@@ -116,21 +116,95 @@
     if (r.status !== 200) { auth.del(); return login() }
     cache = { students: r.body.students.sort((a, b) => b.createdAt - a.createdAt), template: t.body?.template }
     if (!cache.template) return setup()
-    draw(false)
+    location.hash === "#resources" ? resources() : draw(false)
   }
   const ago = ms => { if (!ms) return "Not started"; const d = Math.floor((Date.now() - ms) / 864e5); return d < 1 ? "Today" : d === 1 ? "Yesterday" : d + " days ago" }
   const week = k => { if (!k) return "None yet"; const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d).toLocaleDateString("en-US", { month: "short", day: "numeric" }) }
   const header = (right = "") => `<div class="top">${brand}<div class="row">${right}</div></div>${DEMO ? `<div class="demo">${DEMO.note}</div>` : ""}`
 
+  const tabs = on => `<nav class="tabs" aria-label="HQ">${[["students", "Students"], ["resources", "Resources"]].map(([k, l]) => `<button data-tab="${k}" ${k === on ? `aria-current="page"` : ""}>${l}</button>`).join("")}</nav>`
+  const wireTabs = () => app.querySelectorAll("[data-tab]").forEach(b => { b.onclick = e => { e.stopPropagation(); if (b.dataset.tab === "resources") { try { history.replaceState(null, "", "#resources") } catch {} resources() } else { clearHash(); draw(false) } } })
+
+  // ---- Admin: resources ----
+  // The starter list comes from the template's own links; it is saved as David's list on the first edit.
+  function starter(T) {
+    const out = [], add = (group, title, url, note = "") => url && out.push({ id: "r" + (out.length + 1), group, title, url, note })
+    const v = T.links?.vault?.replace(/\/$/, ""), c = T.links?.program
+    if (v) {
+      add("The Vault", "The Vault", v, "The full library. It asks for the community passcode.")
+      for (const [id, t, n] of [["setup", "Business Setup", "Entity, money and paperwork"], ["foundations", "Agency Foundations", "Niche, offer and pricing"], ["acquisition", "Client Acquisition", "Outreach, discovery calls, pitch deck, packages and sales scripts"], ["onboarding", "Client Onboarding", "Workflow, starter doc, agreement and questionnaire"], ["delivery", "Project Delivery", "Invoice, preproduction, shoot prep, post and final delivery"], ["retention", "Offboarding & Retention", "Referrals, testimonials and retainers"], ["team", "Building a Team", "When to hire, finding talent and the contractor agreement"], ["ai", "AI for Creators", "Scripting, planning and shooting with AI"], ["templates", "Templates & Tools", "Working documents to copy and send"], ["downloads", "Downloads", "Editable contracts, checklists, trackers and scripts"]]) add("The Vault", t, v + "/#" + id, n)
+      for (const [id, t] of [["pricing-calculator", "Pricing calculator"], ["lead-tracker", "Lead tracker"], ["proposal-template", "Proposal template"], ["agreement", "Client agreement"], ["contractor-agreement", "Contractor agreement"], ["onboarding-questionnaire", "Client onboarding questionnaire"], ["discovery-script", "Discovery call script"], ["email-scripts", "Email scripts"], ["sales-scripts", "Sales scripts"], ["shot-list", "Shot list"], ["call-sheet", "Call sheet"], ["content-plan", "Content plan"]]) add("Tools and templates", t, v + "/#read/" + id)
+    }
+    if (c) {
+      add("Course", "Passion to Profit course", c, "Where students watch the lessons")
+      for (const m of T.program) add("Course", `Module ${m.n}: ${m.title}`, c, m.lessons.join(", "))
+    }
+    return out
+  }
+  let lib = null
+  async function resources() {
+    document.title = "Resources | OFF-TAPE P2P HQ"
+    if (!lib) {
+      loading()
+      let r
+      try { r = await call("GET", "resources") } catch { return failed("Can't reach the portal. Check your connection.", resources) }
+      if (r.status === 401) { auth.del(); return login() }
+      if (r.status !== 200) return failed("Your resources didn't load.", resources)
+      lib = r.body.items || starter(cache.template)
+    }
+    const $ = screen(`<div class="in">${header(`<button class="t" id="so">Sign out</button>`)}${tabs("resources")}
+      <div class="hd"><div><h1>Resources</h1><p class="mu">Everything you teach with, in one place. Only you see this page; copy a link to send it to a student.</p></div><button class="go" id="ad">Add resource</button></div>
+      <input id="q" type="search" placeholder="Search resources" aria-label="Search resources" autocomplete="off"><div id="ls"></div></div>`)
+    wireTabs()
+    $("#so").onclick = signOut
+    const save = async items => {
+      const r = await call("PUT", "resources", { items })
+      if (r.status === 401) throw new Error("You were signed out. Open this page in a new tab, sign in, then save again.")
+      if (r.status !== 200) throw new Error("That didn't save. Try again.")
+      lib = r.body.items
+    }
+    const show = () => {
+      const q = $("#q").value.trim().toLowerCase().split(/\s+/).filter(Boolean)
+      const hit = lib.filter(x => q.every(w => `${x.title} ${x.note} ${x.group}`.toLowerCase().includes(w)))
+      $("#ls").innerHTML = [...new Set(hit.map(x => x.group))].map(g => `<section class="rg"><h2>${esc(g)}</h2><div class="cd">${hit.filter(x => x.group === g).map(x => `<div class="rs" data-r="${esc(x.id)}"><div><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.title)}</a>${x.note ? `<p class="mu sm">${esc(x.note)}</p>` : ""}</div><div class="row"><button data-c>Copy link</button><button class="t" data-e aria-label="Edit ${esc(x.title)}">Edit</button></div></div>`).join("")}</div></section>`).join("") || `<div class="cd rg"><h2>${lib.length ? "Nothing found" : "No resources yet"}</h2><p class="mu" style="margin-top:10px">${lib.length ? "Try another word." : "Add your first link."}</p></div>`
+    }
+    const edit = (x, at) => {
+      app.querySelector(".re")?.remove()
+      const f = document.createElement("form"); f.className = "cd re"; f.noValidate = true
+      f.innerHTML = `<label>Name<input name="title" value="${esc(x?.title)}" autocomplete="off"></label><label>Link<input name="url" value="${esc(x?.url)}" inputmode="url" autocapitalize="off" placeholder="https://" autocomplete="off"></label><label>Section<input name="group" value="${esc(x?.group)}" list="gs" autocomplete="off"></label><datalist id="gs">${[...new Set(lib.map(y => y.group))].map(g => `<option value="${esc(g)}">`).join("")}</datalist><label>Note (optional)<input name="note" value="${esc(x?.note)}" autocomplete="off"></label><div class="row"><button class="go">${x ? "Save" : "Add"}</button><button type="button" class="t" data-x>Cancel</button>${x ? `<button type="button" class="t" data-d>Remove</button>` : ""}<span class="er sm" role="status"></span></div>`
+      at.after(f)
+      const er = f.querySelector(".er"), run = async (b, items) => { b.disabled = true; er.textContent = ""; try { await save(items); f.remove(); show() } catch (e) { er.textContent = /\.$/.test(e.message) ? e.message : "Can't reach the portal. Try again."; b.disabled = false } }
+      f.querySelector("[data-x]").onclick = () => f.remove()
+      const d = f.querySelector("[data-d]")
+      if (d) d.onclick = () => { if (d.dataset.sure) return run(d, lib.filter(y => y.id !== x.id)); d.dataset.sure = 1; d.textContent = "Press again to remove" }
+      f.onsubmit = e => {
+        e.preventDefault()
+        const v = Object.fromEntries(["title", "url", "group", "note"].map(k => [k, f.elements[k].value.trim()]))
+        if (!v.title) { er.textContent = "Add a name."; return f.elements.title.focus() }
+        if (v.url && !/^[a-z][a-z0-9+.-]*:/i.test(v.url)) v.url = "https://" + v.url
+        if (!/^https?:\/\/[^\s/]+\.\S+$/i.test(v.url)) { er.textContent = "Add a full web link, such as https://example.com."; return f.elements.url.focus() }
+        v.group ||= "Other"
+        run(f.querySelector(".go"), x ? lib.map(y => y.id === x.id ? { ...y, ...v } : y) : [...lib, { id: "u" + Date.now().toString(36), ...v }])
+      }
+      f.elements.title.focus()
+    }
+    $("#q").oninput = show
+    $("#ad").onclick = () => edit(null, $(".hd"))
+    $("#ls").onclick = e => { const row = e.target.closest("[data-r]"), b = e.target.closest("button"); if (!row || !b) return; const x = lib.find(y => y.id === row.dataset.r); "c" in b.dataset ? copy(x.url, b) : "e" in b.dataset && edit(x, row) }
+    show()
+  }
+
   function draw(archived) {
+    document.title = "OFF-TAPE P2P HQ"
     const all = cache.students, shown = all.filter(s => s.archived === archived), nArch = all.filter(s => s.archived).length
-    const $ = screen(`<div class="in">${header(`<button class="t" data-a="template">Master template</button><button class="t" data-a="out">Sign out</button>`)}
+    const $ = screen(`<div class="in">${header(`<button class="t" data-a="template">Master template</button><button class="t" data-a="out">Sign out</button>`)}${tabs("students")}
       <div class="hd"><div><h1>${archived ? "Archived" : "OFF-TAPE P2P <em>HQ</em>"}</h1><p class="mu">${archived ? "Archived students can't sign in. Their progress is kept." : "Only you can open this page. Manage every student and create new portals here."}</p></div><button class="go" data-a="new">New student</button></div>
       ${archived || !shown.length ? "" : `<div class="cd pr hq">${[[shown.length, shown.length === 1 ? "Active student" : "Active students"], [shown.reduce((n, s) => n + s.sessions, 0), "Sessions completed"], [shown.filter(s => !s.updatedAt).length, "Not started yet"], [shown.filter(s => s.updatedAt && Date.now() - s.updatedAt > 14 * 864e5).length, "Quiet for 2+ weeks"]].map(([n, l]) => `<div><b>${n}</b><span>${l}</span></div>`).join("")}</div>`}
       ${shown.map(s => { const p = s.profile; return `<article class="cd st" data-s="${esc(s.slug)}"><div><h2>${esc(p.name)}</h2><p class="ag">${p.agency ? esc(p.agency) : "Agency not added yet"}${p.city ? " · " + esc(p.city) : ""}</p></div>
         <div class="row">${s.archived ? `<button data-a="restore">Restore</button>` : `<button class="go" data-a="open">Open portal</button><button data-a="edit">Edit</button><button data-a="link">Copy link</button><button class="t" data-a="more" aria-expanded="false">More</button>`}</div>
         <div class="pr"><div><b>${s.sessions}/12</b><span>Sessions done</span><div class="pb"><i style="width:${s.sessions / 12 * 100}%"></i></div></div><div><b>${s.lessons}/19</b><span>Lessons watched</span><div class="pb"><i style="width:${s.lessons / 19 * 100}%"></i></div></div><div><b>${ago(s.updatedAt)}</b><span>Last update</span></div><div><b>${week(s.lastReport)}</b><span>Last weekly report</span></div></div></article>` }).join("") || `<div class="cd"><h2>${archived ? "Nobody archived" : "No students yet"}</h2><p class="mu" style="margin-top:10px">${archived ? "Students you archive show up here." : "Add your first student. It takes a name and whatever you want to personalize."}</p></div>`}
       ${nArch || archived ? `<button class="t" data-a="arch">${archived ? "Back to HQ" : `Archived (${nArch})`}</button>` : ""}</div>`)
+    wireTabs()
     app.querySelector(".in").onclick = async e => {
       const b = e.target.closest("button[data-a]"); if (!b) return
       const card = b.closest("[data-s]"), slug = card?.dataset.s, a = b.dataset.a, s = all.find(x => x.slug === slug)

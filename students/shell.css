@@ -38,3 +38,8 @@
 @media(max-width:640px){.sh .st{grid-template-columns:minmax(0,1fr)}.sh .pr{grid-template-columns:repeat(2,minmax(0,1fr))}.sh fieldset,.sh details.se .g{grid-template-columns:minmax(0,1fr);padding-left:16px;padding-right:16px}.sh details.se .g{padding-left:0;padding-right:0}}
 
 .sh .ask .npw{width:auto;flex:1 1 200px;margin:0;min-height:44px}.sh .ask>span{flex:1 1 100%}
+.sh .tabs{display:flex;gap:6px;border-bottom:1px solid var(--line);margin:-20px 0 36px}.sh .tabs button{background:none;border:0;border-radius:0;border-bottom:2px solid transparent;margin-bottom:-1px;padding:0 14px;color:var(--mute)}.sh .tabs button:hover{color:var(--fg)}.sh .tabs [aria-current]{color:var(--fg);border-bottom-color:var(--volt)}
+.sh .rg{margin-top:28px}.sh section.rg>h2{margin-bottom:12px}.sh section.rg>.cd{padding:4px 22px}
+.sh .rs{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center;padding:14px 0}.sh .rs+.rs,.sh .re+.rs{border-top:1px solid var(--line)}.sh .rs a{color:var(--fg);font-weight:600;text-decoration:none;overflow-wrap:anywhere}.sh .rs a:hover{color:var(--volt-hi);text-decoration:underline}.sh .rs .row{flex-wrap:nowrap}.sh .rs p{margin-top:2px}
+.sh .re{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:0 0 18px}.sh .re .row{grid-column:1/-1}.sh .rg .re{border-color:var(--volt);margin:4px 0 14px}
+@media(max-width:640px){.sh .rs{grid-template-columns:minmax(0,1fr);gap:8px}.sh .re{grid-template-columns:minmax(0,1fr)}}
