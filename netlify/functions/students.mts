@@ -45,9 +45,15 @@ async function verify(req: Request): Promise<Auth | null> {
 const hash = (pw: string, salt = randomBytes(16).toString("base64url")) => `${salt}.${scryptSync(pw, salt, 32).toString("base64url")}`
 const checkHash = (pw: string, stored: string) => same(hash(pw, stored.split(".")[0]), stored)
 const NOBODY = hash(randomBytes(12).toString("hex"))
-function newPassword() {
-  const abc = "abcdefghjkmnpqrstuvwxyz23456789"
-  return [0, 1, 2].map(() => Array.from({ length: 4 }, () => abc[randomInt(abc.length)]).join("")).join("-")
+// Easy to read out and type on a phone. Capital letters and spaces don't matter when a student signs in.
+const WORDS = "amber apple arrow autumn beach berry bird bloom blue brave breeze brick bridge bright brook brush candle canyon castle cedar cherry circle city clay clear cliff clock cloud clover coast cobalt comet copper coral cotton crane creek crown crystal dance dawn delta desert dream drift eagle earth echo ember falcon field film flame flash forest frame frost garden glass globe gold grape green harbor hawk hazel honey horizon island ivory jade jazz jet jungle kite lake laser leaf lemon light lime lion lotus lucky lunar magic mango maple marble meadow melon metal mint mirror moon motion mountain music neon night noble north ocean olive onyx orange orbit palm paper peach pearl pepper piano pilot pine planet plum polar prism purple quartz quick quiet radio rain rapid raven river robin rocket royal ruby sage sail sand scarlet shadow shine silver sky smoke snow solar sonic south spark spring star steel stone storm studio sugar summer sun sunset swift tango thunder tiger timber topaz travel tulip velvet violet vivid wave west wild willow wind winter wolf zebra".split(" ")
+const newPassword = () => `${WORDS[randomInt(WORDS.length)]}-${WORDS[randomInt(WORDS.length)]}-${randomInt(100, 1000)}`
+const plain = (pw: string) => pw.trim().toLowerCase().replace(/\s+/g, "-")
+// The password David typed, or a suggested one when left blank. Null when it can't be used: too short, or the admin password, which would open the HQ.
+function choosePassword(v: unknown) {
+  if (typeof v !== "string" || !v.trim()) return newPassword()
+  const pw = v.trim()
+  return plain(pw).length < 6 || pw.length > 100 || plain(pw) === plain(Netlify.env.get("P2P_ADMIN_PASSWORD") || "") ? null : pw
 }
 
 const TEXT: Record<string, number> = { first: 60, name: 120, agency: 120, city: 80, role: 80, platform: 40, firstVideo: 200, tagline: 400, mission: 4000, brandGoal: 1000, posting: 1000, onboarding: 60000 }
@@ -117,7 +123,7 @@ export default async (req: Request) => {
     const admin = Netlify.env.get("P2P_ADMIN_PASSWORD") || ""
     if (admin && same(password, admin)) return json({ token: sign({ role: "admin" }), role: "admin" })
     const rec: Obj | null = SLUG.test(slug) ? await db.get(studentKey(slug), { type: "json" }) : null
-    const ok = checkHash(password, rec?.pwHash || NOBODY)
+    const ok = checkHash(plain(password), rec?.pwHash || NOBODY)
     if (!rec || rec.archived || !ok) return json({ error: "wrong_password" }, 401)
     return json({ token: sign({ role: "student", slug, v: rec.pwVersion }), role: "student" })
   }
@@ -161,8 +167,9 @@ export default async (req: Request) => {
     if (req.method === "POST") {
       const profile = cleanProfile(isObj(b.profile) ? b.profile : {})
       if (!profile.first || !profile.name) return json({ error: "missing_fields" }, 400)
-      const password = newPassword()
-      const res = await db.setJSON(studentKey(slug), { slug, profile, pwHash: hash(password), pwVersion: randomBytes(6).toString("hex"), createdAt: Date.now() }, { onlyIfNew: true })
+      const password = choosePassword(b.password)
+      if (!password) return json({ error: "bad_password" }, 400)
+      const res = await db.setJSON(studentKey(slug), { slug, profile, pwHash: hash(plain(password)), pwVersion: randomBytes(6).toString("hex"), createdAt: Date.now() }, { onlyIfNew: true })
       return res.modified ? json({ ok: true, password }, 201) : json({ error: "exists" }, 409)
     }
     if (req.method === "PATCH") {
@@ -174,7 +181,10 @@ export default async (req: Request) => {
         if (!rec.profile.first || !rec.profile.name) return json({ error: "missing_fields" }, 400)
       }
       if (typeof b.archived === "boolean") rec.archived = b.archived
-      if (b.newPassword === true) { password = newPassword(); rec.pwHash = hash(password); rec.pwVersion = randomBytes(6).toString("hex") }
+      if (b.newPassword === true) {
+        const chosen = choosePassword(b.password)
+        if (!chosen) return json({ error: "bad_password" }, 400)
+        password = chosen; rec.pwHash = hash(plain(password)); rec.pwVersion = randomBytes(6).toString("hex") }
       await db.setJSON(studentKey(slug), rec)
       return json({ ok: true, password })
     }

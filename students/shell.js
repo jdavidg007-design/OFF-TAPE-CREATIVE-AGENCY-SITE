@@ -8,7 +8,7 @@
   const ss = { get: k => { try { return sessionStorage.getItem(k) } catch { return mem[k] || null } }, set: (k, v) => { mem[k] = v; try { sessionStorage.setItem(k, v) } catch {} }, del: k => { delete mem[k]; try { sessionStorage.removeItem(k) } catch {} } }
   const rawFetch = (path, opts = {}) => DEMO ? DEMO.fetch(path, opts) : fetch(path, opts)
   async function request(path, opts = {}) {
-    const token = ss.get(KEY)
+    const token = auth.get()
     const r = await rawFetch(path, { ...opts, headers: { "content-type": "application/json", ...(token ? { authorization: "Bearer " + token } : {}), ...(opts.headers || {}) } })
     let body = null
     try { body = await r.json() } catch {}
@@ -16,6 +16,12 @@
   }
   const call = (method, action, body, slug) => request(`/api/students/${action}${slug ? "?student=" + encodeURIComponent(slug) : ""}`, { method, ...(body ? { body: JSON.stringify(body) } : {}) })
   const slugInUrl = () => DEMO ? "" : (/^\/students\/([a-z0-9-]+)\/?$/.exec(location.pathname) || [])[1] || ""
+  // Students stay signed in on their own device for 30 days, per portal. The admin sign-in ends with the browser tab.
+  const auth = {
+    get: () => { const s = slugInUrl(); let v = ss.get(KEY); if (!v && s) try { v = localStorage.getItem(KEY + ":" + s) } catch {} return v || null },
+    set: (token, role) => { const s = slugInUrl(); if (role === "student" && s) { ss.del(KEY); try { return localStorage.setItem(KEY + ":" + s, token) } catch {} } ss.set(KEY, token) },
+    del: () => { ss.del(KEY); const s = slugInUrl(); if (s) try { localStorage.removeItem(KEY + ":" + s) } catch {} },
+  }
   const HQ = "/p2phq"
   const atHQ = () => !!DEMO || /^\/p2phq\/?$/.test(location.pathname)
   const portalUrl = slug => (DEMO ? "https://off-tape.com" : location.origin) + "/students/" + slug
@@ -70,33 +76,34 @@
     const slug = slugInUrl()
     if (!slug) document.title = "OFF-TAPE P2P HQ"
     const $ = screen(`<div class="lg"><div>${brand}<h1>${slug ? "Roadmap to <em>success</em>" : "OFF-TAPE P2P <em>HQ</em>"}</h1><p class="mu">${slug ? "This page is private. Sign in with your password." : "Private to David. Students, please use the personal link David sent you."}</p>
-      <form><input id="pw" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" placeholder="${slug ? "Password" : "Admin password"}" aria-label="${slug ? "Password" : "Admin password"}" required><button class="go">${slug ? "Open roadmap" : "Open HQ"}</button><p class="er sm" role="status">${esc(note)}</p></form></div></div>`)
+      <form><input id="pw" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" placeholder="${slug ? "Password" : "Admin password"}" aria-label="${slug ? "Password" : "Admin password"}" required><button class="go">${slug ? "Open roadmap" : "Open HQ"}</button><button type="button" class="t" id="sh">Show password</button><p class="er sm" role="status">${esc(note)}</p></form></div></div>`)
+    $("#sh").onclick = e => { const i = $("#pw"), hid = i.type === "password"; i.type = hid ? "text" : "password"; e.target.textContent = hid ? "Hide password" : "Show password"; i.focus() }
     $("form").onsubmit = async e => {
       e.preventDefault()
       const b = $("button"), er = $(".er")
       b.disabled = true; er.textContent = ""
       try {
         const r = await call("POST", "login", { student: slug, password: $("#pw").value.trim() })
-        if (r.status === 200) { ss.set(KEY, r.body.token); return start() }
+        if (r.status === 200) { auth.set(r.body.token, r.body.role); return start() }
         er.textContent = r.status === 401 ? "That password is not right. Check it and try again." : r.status === 429 ? "Too many tries. Wait a minute, then try again." : "Sign-in isn't working right now. Try again in a minute."
       } catch { er.textContent = "Can't reach the portal. Check your connection and try again." }
       b.disabled = false
     }
   }
-  const signOut = () => { ss.del(KEY); clearHash(); DEMO ? DEMO.signOut(start) : login() }
+  const signOut = () => { auth.del(); clearHash(); DEMO ? DEMO.signOut(start) : login() }
 
   async function open(slug, back) {
     loading()
     let r
     try { r = await call("GET", "student", null, slug) } catch { return failed("Can't reach the portal. Check your connection.", () => open(slug, back)) }
-    if (r.status === 401) { ss.del(KEY); return login() }
+    if (r.status === 401) { auth.del(); return login() }
     if (r.status !== 200) return failed(r.status === 404 ? "This student portal doesn't exist yet, or the master template hasn't been loaded." : "Something went wrong opening this portal.", () => open(slug, back))
     const { info: i, template } = compose(r.body.template, slug, r.body.profile)
     document.title = `${i.name} · Roadmap to Success | OFF-TAPE`
     app.className = ""; app.innerHTML = ""
     const el = app.appendChild(document.createElement("div"))
     unmount = window.P2P_MOUNT({ el, role: r.body.role, info: i, template, profile: r.body.profile, short,
-      api: { token: () => ss.get(KEY), request, fetch: rawFetch, signOut, confirm: m => window.confirm(m), expired: () => setTimeout(() => { ss.del(KEY); login("You were signed out. Sign in again; unsaved changes are kept on this device.") }), toList: () => { clearHash(); back ? back() : location.assign(HQ) } } })
+      api: { token: () => auth.get(), request, fetch: rawFetch, signOut, confirm: m => window.confirm(m), expired: () => setTimeout(() => { auth.del(); login("You were signed out. Sign in again; unsaved changes are kept on this device.") }), toList: () => { clearHash(); back ? back() : location.assign(HQ) } } })
   }
 
   // ---- Admin: list ----
@@ -106,7 +113,7 @@
     loading()
     let r, t
     try { [r, t] = await Promise.all([call("GET", "list"), call("GET", "template")]) } catch { return failed("Can't reach the portal. Check your connection.", list) }
-    if (r.status !== 200) { ss.del(KEY); return login() }
+    if (r.status !== 200) { auth.del(); return login() }
     cache = { students: r.body.students.sort((a, b) => b.createdAt - a.createdAt), template: t.body?.template }
     if (!cache.template) return setup()
     draw(false)
@@ -137,8 +144,17 @@
       else if (a === "edit") form(s)
       else if (a === "link") copy(portalUrl(slug), b)
       else if (a === "restore") { b.disabled = true; try { await patch({ archived: false }); list() } catch { b.disabled = false; b.textContent = "Try again" } }
-      else if (a === "more") { const m = card.querySelector(".mo"); if (m) return m.remove(); const d = document.createElement("div"); d.className = "ask mo"; d.innerHTML = `<button data-a="pw">New password</button><button data-a="off">Archive</button>`; card.append(d) }
-      else if (a === "pw") ask("Create a new password? The old one stops working and every device is signed out.", "Create it", async () => { const r = await patch({ newPassword: true }); ready(s.profile, slug, r.password, false) })
+      else if (a === "more") { const m = card.querySelector(".mo"); if (m) return m.remove(); const d = document.createElement("div"); d.className = "ask mo"; d.innerHTML = `<button data-a="pw">Change password</button><button data-a="off">Archive</button>`; card.append(d) }
+      else if (a === "pw") {
+        ask(`Choose a password for ${esc(s.profile.first)}, or leave it blank for an easy one. The old one stops working.`, "Save password", async () => {
+          const r = await call("PATCH", "student", { newPassword: true, password: card.querySelector(".npw").value }, slug)
+          if (r.status === 400) { card.querySelector(".ask span").textContent = BADPW; card.querySelector(".ask .go").disabled = false; return }
+          if (r.status !== 200) throw new Error("save")
+          ready(s.profile, slug, r.body.password, false)
+        })
+        const i = document.createElement("input"); i.className = "npw"; i.autocomplete = "off"; i.autocapitalize = "off"; i.spellcheck = false; i.placeholder = "New password"; i.setAttribute("aria-label", "New password")
+        card.querySelector(".ask span").after(i); i.onkeydown = ev => { if (ev.key === "Enter") card.querySelector(".ask .go").click() }; i.focus()
+      }
       else if (a === "off") ask(`Archive ${esc(s.profile.first)}? They can't sign in until you restore them.`, "Archive", async () => { await patch({ archived: true }); list() })
     }
   }
@@ -165,6 +181,8 @@
     }
   }
 
+  const BADPW = "Use at least 6 characters, and not your own admin password."
+
   // ---- Admin: new / edit student ----
   function form(s) {
     const T = cache.template, p = s?.profile || {}, d = T.defaults
@@ -173,7 +191,7 @@
     const inp = (id, label, hint = "", o = {}) => `<label class="${o.wide ? "wide" : ""}">${label}${hint ? `<small>${hint}</small>` : ""}${o.area ? `<textarea id="${id}" rows="${o.area}" ${o.ph ? `data-ph="${o.ph}"` : ""}>${esc(val(o.v ?? p[id]))}</textarea>` : `<input id="${id}" value="${esc(val(o.v ?? p[id]))}" ${o.num ? `inputmode="numeric"` : ""} ${o.req ? "required" : ""} ${o.ph ? `data-ph="${o.ph}"` : ""} autocomplete="off">`}</label>`
     const $ = screen(`<div class="in">${header(`<button class="t" id="bk">Back to HQ</button>`)}<div class="hd"><div><h1>${s ? "Edit " + esc(p.first) : "New student"}</h1><p class="mu">Only the two names are required. Anything left blank uses the standard text shown in grey.</p></div></div>
       <form class="f" novalidate>
-      <fieldset><h2 class="wide">Student</h2>${inp("name", "Full name", "", { req: 1 })}${inp("first", "Name you call them", "Used throughout the portal", { req: 1 })}${inp("agency", "Agency or business name", "You can add this later")}${inp("city", "City")}${inp("role", "Title they're building toward", "", { ph: "role" })}${s ? `<label>Portal link<small>Stays the same so the student's link keeps working</small><input id="slug" value="${esc(portalUrl(s.slug))}" readonly></label>` : inp("slug", "Portal link", "off-tape.com/students/…")}</fieldset>
+      <fieldset><h2 class="wide">Student</h2>${inp("name", "Full name", "", { req: 1 })}${inp("first", "Name you call them", "Used throughout the portal", { req: 1 })}${inp("agency", "Agency or business name", "You can add this later")}${inp("city", "City")}${inp("role", "Title they're building toward", "", { ph: "role" })}${s ? `<label>Portal link<small>Stays the same so the student's link keeps working</small><input id="slug" value="${esc(portalUrl(s.slug))}" readonly></label>` : inp("slug", "Portal link", "off-tape.com/students/…") + inp("password", "Their password", "At least 6 characters. Leave blank and you get an easy one", { v: "" })}</fieldset>
       <fieldset><h2 class="wide">Numbers and targets</h2>${inp("previousDeal", "Highest deal so far ($)", "", { num: 1 })}${inp("platform", "Main platform", "", { ph: "platform" })}${inp("deal1", "First deal target ($)", "Month 1", { num: 1, ph: "deal1" })}${inp("deal2", "Second deal target ($)", "Month 2", { num: 1, ph: "deal2" })}${inp("followersStart", "Followers today", "", { num: 1 })}${inp("followersTarget", "Follower goal", "Blank doubles today's count, 10,000 minimum", { num: 1 })}</fieldset>
       <fieldset><h2 class="wide">Vision and brand</h2>${inp("tagline", "Welcome line", "", { wide: 1, area: 2, ph: "tagline" })}${[0, 1, 2].map(n => `<label class="wide">${["Where they want to be", "How their role changes", "Why they're ready"][n]}<textarea id="vision${n}" rows="3" data-ph="vision.${n}">${esc(p.vision?.[n] || "")}</textarea></label>`).join("")}${inp("mission", "Mission statement", "The student can write or edit this in the portal", { wide: 1, area: 4 })}${inp("brandGoal", "Personal brand goal", "", { wide: 1, area: 2, ph: "brandGoal" })}${inp("firstVideo", "Footage for the first BTS vs. Results video", "For example: Wynwood car shoot", { wide: 1, ph: "firstVideo" })}${inp("markets", "Target markets", "One per line", { area: 4, ph: "markets" })}${inp("priorities", "Starting priorities", s ? "One per line. After the portal has been used, edit these inside the portal" : "One per line", { area: 4, ph: "priorities" })}</fieldset>
       <fieldset><h2 class="wide">Onboarding notes</h2>${inp("onboarding", "Notes from the onboarding call", "Start a line with # to begin a new section. The student can read these.", { wide: 1, area: 10 })}</fieldset>
@@ -237,9 +255,10 @@
       if (!slug) return stop("Add a portal link using letters or numbers.", "slug")
       b.disabled = true; er.textContent = ""
       try {
-        const r = s ? await call("PATCH", "student", { profile: q }, slug) : await call("POST", "student", { profile: q }, slug)
+        const r = s ? await call("PATCH", "student", { profile: q }, slug) : await call("POST", "student", { profile: q, password: $("#password").value }, slug)
         if (r.status === 200) return list()
         if (r.status === 201) return ready(q, slug, r.body.password, true)
+        if (r.body?.error === "bad_password") { stop(BADPW, "password"); b.disabled = false; return }
         stop(r.status === 409 ? "Another student already uses that portal link. Change it a little." : r.status === 401 ? "You were signed out. Open this page in a new tab, sign in, then save again." : "That didn't save. Try again.", r.status === 409 ? "slug" : "")
       } catch { stop("Can't reach the portal. Check your connection and try again.") }
       b.disabled = false
@@ -265,9 +284,10 @@
 
   const welcome = (p, slug, password) => `Hey ${p.first}! Your Passion to Profit portal is ready.\n\nLink: ${portalUrl(slug)}\nPassword: ${password}\n\nIt has your roadmap, your 12 sessions, assignments and progress trackers. Start with "Your next step" on the first page.`
   function ready(p, slug, password, fresh) {
-    const url = portalUrl(slug), msg = welcome(p, slug, password)
+    const url = portalUrl(slug), login = `Link: ${url}\nPassword: ${password}`, msg = welcome(p, slug, password)
     const $ = screen(`<div class="in">${header()}<div class="hd"><div><h1>${fresh ? `${esc(p.first)}'s portal is ready` : "New password"}</h1><p class="mu">Copy the password now. It is shown only once; you can always create a new one from the student list.</p></div></div>
-      <div class="cd hi"><div class="cr"><div><span>Link</span><b>${esc(url)}</b></div><div><span>Password</span><b>${esc(password)}</b></div></div><div class="row"><button class="go" id="cm">Copy welcome message</button><button id="op">Open portal</button><button class="t" id="dn">Back to HQ</button></div></div></div>`)
+      <div class="cd hi"><div class="cr"><div><span>Link</span><b>${esc(url)}</b></div><div><span>Password</span><b>${esc(password)}</b></div></div><div class="row"><button class="go" id="cl">Copy login info</button><button id="cm">Copy welcome message</button><button id="op">Open portal</button><button class="t" id="dn">Back to HQ</button></div></div></div>`)
+    $("#cl").onclick = e => copy(login, e.target)
     $("#cm").onclick = e => copy(msg, e.target)
     $("#op").onclick = () => DEMO ? open(slug, list) : location.assign("/students/" + slug)
     $("#dn").onclick = list
@@ -277,7 +297,7 @@
     if (DEMO) { ss.set(KEY, DEMO.token()); return list() }
     const slug = slugInUrl()
     if (!slug && !atHQ()) return void screen(`<div class="lg"><div>${brand}<h1>Roadmap to <em>success</em></h1><p class="mu">Open your portal with the personal link David sent you.</p></div></div>`)
-    if (!ss.get(KEY)) return login()
+    if (!auth.get()) return login()
     return slug ? open(slug) : list()
   }
   window.addEventListener("pageshow", e => { if (e.persisted && !DEMO) location.reload() })
