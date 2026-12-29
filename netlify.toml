@@ -56,3 +56,9 @@
   to = "/richoffvisuals/student-portal/:splat"
   status = 301
   force = true
+
+# Student portals: every /students/... address is the same page; the API decides whose content it shows.
+[[redirects]]
+  from = "/students/*"
+  to = "/students/index.html"
+  status = 200
